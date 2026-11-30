@@ -1,0 +1,17 @@
+Rust NInfer
+
+Rust NInfer is a Rust port and reimplementation of NInfer, developed for RABI DELTA.
+The host inference runtime and GPU kernels were rewritten in Rust. Model container
+handling and inference behavior are based on the original NInfer project and its
+Windows port, using the following source references:
+
+  NInfer by Neroued and contributors
+  https://github.com/Neroued/ninfer
+
+  NInfer Windows port by natpate and contributors
+  https://github.com/natpate/ninfer-windows
+  Reference commit: fe115cdecd16acc96df72206053e94f5c8f25214
+
+This source distribution includes the Apache License 2.0 in LICENSE. Cargo
+dependencies are listed in Cargo.toml and pinned in Cargo.lock. The NVIDIA driver
+and CUDA toolchain are obtained separately and have their own terms.

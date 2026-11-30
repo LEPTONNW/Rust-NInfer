@@ -1,0 +1,34 @@
+[package]
+name = "rust-ninfer"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "Rust port of the NInfer inference engine for Windows and NVIDIA Blackwell"
+repository = "https://github.com/LEPTONNW/Rust-NInfer"
+readme = "README.md"
+
+[features]
+delta-nvfp4-prefill = []
+delta-tensor-decode = ["delta-nvfp4-prefill"]
+
+[dependencies]
+anyhow = "1"
+half = "2.7"
+memmap2 = "0.9"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+tokenizers = { version = "0.22", default-features = false, features = ["fancy-regex"] }
+minijinja = { version = "2", features = ["json", "loop_controls", "preserve_order"] }
+minijinja-contrib = { version = "2", features = ["pycompat"] }
+tiny_http = "0.12"
+rand = "0.9"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+base64 = "0.22"
+matrixmultiply = "0.3"
+libloading = "0.8.9"
+rayon = "1.12"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

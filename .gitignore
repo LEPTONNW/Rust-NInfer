@@ -1,0 +1,13 @@
+/target/
+*.exe
+*.dll
+*.pdb
+*.cubin
+*.ptx
+*.ninfer
+*.gguf
+*.safetensors
+*.log
+/.env
+/.env.*
+/verification.json

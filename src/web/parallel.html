@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RABI · 동시 추론 테스트</title>
+<style>
+:root{color-scheme:dark;font:14px/1.5 system-ui,sans-serif;background:#10151f;color:#e7edf7}
+*{box-sizing:border-box}body{margin:0;height:100dvh;display:flex;flex-direction:column}
+button,input,textarea{font:inherit}button,a{color:inherit}button{cursor:pointer;border:1px solid #35445b;border-radius:8px;background:#202c3e;padding:7px 12px;white-space:nowrap}
+button:hover:enabled{background:#304461}button:disabled{opacity:.45;cursor:default}input,textarea{border:1px solid #35445b;border-radius:7px;background:#131c2b;color:inherit;padding:7px}
+header{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid #29364b}
+h1{font-size:18px;margin:0}header a{font-size:13px;text-decoration:none;color:#afc5e8}header .actions{margin-left:auto;display:flex;gap:8px}
+#model{font-size:12px;color:#a0b4cf}#capacity{color:#a8d7ff;font-weight:600}#summary{min-height:24px;color:#abbdd5;font-size:12px}
+#grid{flex:1;min-height:0;display:grid;gap:10px;padding:12px 16px;overflow:auto;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));grid-template-rows:repeat(var(--rows,4),minmax(145px,1fr))}
+.panel{min-width:0;min-height:0;border:1px solid #2c3b50;border-radius:10px;background:#161f2d;display:flex;flex-direction:column;overflow:hidden}
+.panel.generating{border-color:#527fbb}.panel.failed{border-color:#a85e65}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 11px;background:#1b283b;border-bottom:1px solid #2c3b50}
+.panel-title{font-size:12px;font-weight:650}.speed{font-size:16px;font-variant-numeric:tabular-nums;color:#8ee3d1;white-space:nowrap}.speed small{font-size:10px;color:#9db4cf}
+.panel-meta{display:flex;gap:8px;justify-content:space-between;padding:5px 11px;color:#9db1cc;font-size:11px;min-height:26px;font-variant-numeric:tabular-nums}
+.transcript{flex:1;min-height:0;overflow:auto;padding:8px 11px;overscroll-behavior:contain;scrollbar-width:thin}
+.empty{color:#7f94b1;margin:5px 0}.turn{margin-bottom:12px}.role{font-size:10px;letter-spacing:.06em;color:#9ab6e1;margin-bottom:3px}.content{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font:inherit;font-size:13px}.user .content{color:#b6c7de}.error{color:#ffabae!important}details{font-size:12px;color:#a8b8ce}details pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
+footer{padding:10px 18px 12px;border-top:1px solid #29364b;background:#121b29}.controls{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:12px}.controls input[type=number]{width:84px;padding:4px 6px}
+.settings{margin-bottom:8px}.settings-body{display:flex;gap:12px;align-items:flex-start;padding-top:8px}.settings-body label:first-child{flex:1}.settings-body textarea{width:100%;height:60px}.settings-body input{max-width:220px}
+.entry{display:flex;gap:8px;align-items:flex-end}#prompt{flex:1;min-width:0;min-height:64px;max-height:160px;resize:vertical}#send{background:#315e9d;border-color:#5a8bc9}#stop{background:#62363f;border-color:#95515e}
+.hint{font-size:11px;color:#8299b8;margin-left:auto}button[hidden]{display:none}
+@media(max-width:1100px){#grid{grid-template-columns:repeat(min(var(--cols),2),minmax(0,1fr));grid-template-rows:none;grid-auto-rows:minmax(200px,1fr)}.hint{display:none}}
+@media(max-width:600px){header{gap:8px;padding:10px}header .actions{margin-left:0}#grid{grid-template-columns:1fr;padding:8px;grid-auto-rows:230px}footer{padding:9px}.controls{gap:8px}.settings-body{flex-direction:column}.entry{flex-wrap:wrap}#prompt{flex-basis:100%}}
+</style></head>
+<body>
+<header><div><h1>동시 추론 테스트</h1><div id="model">서버 연결 중…</div></div><span id="capacity"></span>
+<div class="actions"><a href="/">일반 채팅</a><button id="refresh">연결 확인</button><button id="reset" disabled>대화 모두 초기화</button></div></header>
+<main id="grid" aria-label="동시 채팅 세션"></main>
+<footer><div class="controls"><label>최대 출력 <input id="maxTokens" type="number" min="1" max="131072" value="512"></label><label>온도 <input id="temperature" type="number" min="0" max="2" step="0.1" value="0.7"></label><label>Thinking <select id="thinking"><option value="off">off</option><option value="low">low</option><option value="medium">medium</option><option value="high">high</option><option value="max">max</option></select></label><span class="hint">각 창은 독립된 대화 · 속도는 서버가 첫 출력 토큰을 생성한 뒤 측정</span></div>
+<details class="settings"><summary>공통 설정</summary><div class="settings-body"><label>시스템 지침<textarea id="system" placeholder="모든 세션에 적용할 지침 (선택)"></textarea></label><label>API 키<br><input id="key" type="password" autocomplete="off" placeholder="서버에서 설정한 경우"></label></div></details>
+<div class="entry"><textarea id="prompt" aria-label="모든 세션에 보낼 메시지" placeholder="같은 메시지를 모든 세션에 전송 · Enter 전송, Shift+Enter 줄바꿈"></textarea><button id="send" disabled>전체 전송</button><button id="stop" hidden>전체 중지</button></div><div id="summary" role="status">서버 연결 중…</div></footer>
+<script src="/assets/sse.js"></script><script>
+'use strict';
+const $=id=>document.getElementById(id);
+let catalog=null,lanes=[],busy=false,controller=null,connected=false,batchStarted=0;
+const headers=()=>({'Content-Type':'application/json',...($('key').value.trim()?{Authorization:'Bearer '+$('key').value.trim()}: {})});
+const label=n=>n>=1048576?`${n/1048576}M`:n>=1024?`${(n/1024).toLocaleString()}K`:String(n);
+function status(text,error=false){$('summary').textContent=text;$('summary').classList.toggle('error',error)}
+function controls(){for(const id of ['refresh','reset','system','key','maxTokens','temperature','thinking'])$(id).disabled=busy;
+ $('reset').disabled=busy||!connected;$('send').disabled=busy||!connected;$('stop').hidden=!busy;}
+function node(tag,className,text){const e=document.createElement(tag);e.className=className;if(text!==undefined)e.textContent=text;return e;}
+function makeLane(index){
+ const panel=node('section','panel');panel.dataset.lane=index;
+ const head=node('div','panel-head'),title=node('span','panel-title',`세션 ${String(index+1).padStart(2,'0')}`),rate=node('span','speed');
+ const speed=node('span','speed-value','—');rate.append(speed,node('small','',' tok/s'));head.append(title,rate);
+ const meta=node('div','panel-meta'),state=node('span','state','준비'),tokens=node('span','tokens','0 토큰');meta.append(state,tokens);
+ const messages=node('div','transcript');messages.append(node('p','empty','공통 메시지를 기다리고 있습니다.'));panel.append(head,meta,messages);$('grid').append(panel);
+ return {index,panel,state,tokens,speed,messages,history:[],answer:null,done:false,error:false,count:0,first:null};
+}
+function resize(count){
+ if(count===lanes.length)return;
+ while(lanes.length>count)lanes.pop().panel.remove();
+ while(lanes.length<count)lanes.push(makeLane(lanes.length));
+ const cols=count>=8?4:count>=2?2:1;$('grid').style.setProperty('--cols',cols);$('grid').style.setProperty('--rows',Math.ceil(count/cols));
+}
+async function json(path){const r=await fetch(path,{headers:headers(),cache:'no-store'});if(!r.ok)throw new Error(`HTTP ${r.status}: ${await r.text()}`);return r.json();}
+async function connect(quiet=false){
+ const [models,props]=await Promise.all([json('/v1/models'),json('/props')]);
+ const model=models.data?.[0],count=props.total_slots;
+ if(!model?.id)throw new Error('사용 가능한 모델이 없습니다.');
+ if(!Number.isInteger(count)||count<1||count>16)throw new Error('서버 패러랠 수를 확인할 수 없습니다 (지원 범위 P1~P16).');
+ catalog=model;resize(count);connected=true;
+ const ctx=model.max_model_len||props.n_ctx||model.meta?.n_ctx;
+ $('model').textContent=model.id;$('capacity').textContent=`P${count} · 세션당 ${ctx?label(ctx):'—'} 컨텍스트`;
+ if(ctx){$('maxTokens').max=Math.min(131072,ctx-1);if(Number($('maxTokens').value)>Number($('maxTokens').max))$('maxTokens').value=$('maxTokens').max;}
+ if(!quiet)status(`준비 완료 · 같은 입력을 ${count}개 세션에 동시에 전송합니다.`);controls();
+}
+async function refresh(){if(busy)return;busy=true;controls();try{await connect();}catch(e){connected=false;status(e.message,true);$('model').textContent='연결할 수 없습니다';}finally{busy=false;controls();}}
+function turn(lane,role,text){lane.messages.querySelector('.empty')?.remove();const box=node('div',`turn ${role}`),content=node('pre','content',text);box.append(node('div','role',role==='user'?'나':'모델'),content);lane.messages.append(box);return {box,content,reason:null};}
+function scroll(lane){lane.messages.scrollTop=lane.messages.scrollHeight;}
+function progress(){if(!busy)return;const done=lanes.filter(l=>l.done).length,failed=lanes.filter(l=>l.error).length;
+ status(`${done} / ${lanes.length} 완료${failed?` · 오류 ${failed}`:''} · ${((performance.now()-batchStarted)/1000).toFixed(1)}초`,failed>0);}
+function fail(lane,message){if(lane.error)return;lane.error=true;lane.state.textContent='오류';lane.state.title=message;lane.panel.classList.add('failed');lane.panel.classList.remove('generating');lane.answer.view.box.append(node('div','error',message));scroll(lane);}
+function chunk(lane,data){
+ if(data.error){fail(lane,data.error.message||'서버 오류');return;}
+ const a=lane.answer,t=data.timings,usage=data.usage,choice=data.choices?.[0],delta=choice?.delta||{};
+ if(t){if(Number.isFinite(t.predicted_per_second)&&t.predicted_n>1)lane.speed.textContent=t.predicted_per_second.toFixed(1);if(Number.isFinite(t.predicted_n))lane.count=t.predicted_n;}
+ if(usage&&Number.isFinite(usage.completion_tokens))lane.count=usage.completion_tokens;
+ lane.tokens.textContent=`${lane.count.toLocaleString()} 토큰`;
+ if(data.prompt_progress&&!lane.first)lane.state.textContent='입력 읽는 중';
+ if(delta.content||delta.reasoning_content||delta.reasoning){
+  if(lane.first===null){lane.first=performance.now();lane.state.title=`첫 토큰까지 ${((lane.first-batchStarted)/1000).toFixed(2)}초`;}
+  a.content+=delta.content||'';a.reasoning+=delta.reasoning_content||delta.reasoning||'';a.view.content.textContent=a.content;
+  if(a.reasoning){if(!a.view.reason){const detail=document.createElement('details');detail.append(node('summary','','생각 과정'));a.view.reason=node('pre','');detail.append(a.view.reason);a.view.box.prepend(detail);}a.view.reason.textContent=a.reasoning;}
+  lane.state.textContent=delta.content?'생성 중':'생각 중';lane.panel.classList.add('generating');scroll(lane);
+ }
+ if(choice?.finish_reason){a.finish=choice.finish_reason;lane.state.textContent=choice.finish_reason==='length'?'출력 한도':'완료';}
+}
+function finish(lane){
+ if(lane.done)return;
+ const a=lane.answer;
+ if(!lane.error&&(!a.finish||(!a.content&&!a.reasoning)))fail(lane,'응답이 완료되기 전에 연결이 끝났습니다.');
+ if(!lane.error){lane.history.push({role:'user',content:a.prompt},{role:'assistant',content:a.content||a.reasoning});}
+ lane.done=true;lane.panel.classList.remove('generating');progress();
+}
+async function send(){
+ const prompt=$('prompt').value.trim();if(!prompt||busy||!connected)return;
+ busy=true;controller=new AbortController();controls();batchStarted=performance.now();status('서버 설정 확인 중…');let sent=false,configReady=false,ticker=null;
+ try{
+  await connect(true);
+  configReady=true;
+  const max=Number($('maxTokens').value),temp=Number($('temperature').value);
+  if(!Number.isInteger(max)||max<1||max>Number($('maxTokens').max))throw new Error('최대 출력 토큰 수를 확인해 주세요.');
+  if(!Number.isFinite(temp)||temp<0||temp>2)throw new Error('온도는 0~2 사이로 입력하세요.');
+  const system=$('system').value;
+  const requests=lanes.map(lane=>{
+   lane.done=false;lane.error=false;lane.count=0;lane.first=null;lane.speed.textContent='—';lane.tokens.textContent='0 토큰';lane.state.textContent='대기';lane.panel.classList.remove('failed','generating');
+   turn(lane,'user',prompt);const view=turn(lane,'assistant','');lane.answer={prompt,content:'',reasoning:'',finish:null,view};scroll(lane);
+   const messages=lane.history.map(m=>({...m}));if(system)messages.unshift({role:'system',content:system});messages.push({role:'user',content:prompt});
+   return {model:catalog.id,messages,max_tokens:max,temperature:temp,reasoning_effort:$('thinking').value};
+  });
+  batchStarted=performance.now();sent=true;$('prompt').value='';progress();ticker=setInterval(progress,250);
+  await Promise.all(requests.map(async (payload, index) => {
+   const lane = lanes[index];
+   try {
+    const response = await fetch('/v1/chat/completions', {
+     method:'POST', headers:headers(), signal:controller.signal,
+     body:JSON.stringify({...payload, stream:true, stream_options:{include_usage:true}})
+    });
+    if (!response.ok) {
+     const raw = await response.text();
+     let message = raw;
+     try { message = JSON.parse(raw).error?.message || raw; } catch {}
+     throw new Error('HTTP ' + response.status + ': ' + message);
+    }
+    await readStream(response, data => chunk(lane, data));
+    finish(lane);
+   } catch (e) {
+    if (e.name === 'AbortError') throw e;
+    fail(lane, e.message);
+    finish(lane);
+   }
+  }));
+  const seconds=(performance.now()-batchStarted)/1000,total=lanes.reduce((n,l)=>n+l.count,0),errors=lanes.filter(l=>l.error).length;
+  status(`${lanes.length-errors} / ${lanes.length} 완료${errors?` · 오류 ${errors}`:''} · ${seconds.toFixed(2)}초 · 출력 합계 ${total.toLocaleString()}토큰`,errors>0);
+ }catch(e){
+  if(sent){for(const lane of lanes)if(!lane.done){if(e.name==='AbortError'){lane.state.textContent='중지됨';lane.done=true;lane.panel.classList.remove('generating');}else{fail(lane,e.message);lane.done=true;}}}
+  if(!sent&&!configReady)connected=false;
+  status(e.name==='AbortError'?'모든 세션의 생성을 중지했습니다.':e.message,e.name!=='AbortError');
+  // A stream/parse failure must also stop the server's other lanes.
+  controller?.abort();
+ }finally{clearInterval(ticker);busy=false;controller=null;controls();$('prompt').focus();}
+}
+$('send').onclick=send;$('stop').onclick=()=>controller?.abort();$('refresh').onclick=refresh;
+$('reset').onclick=()=>{if(busy)return;const n=lanes.length;lanes=[];$('grid').replaceChildren();resize(n);status('모든 대화를 초기화했습니다.');$('prompt').focus();};
+$('prompt').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send();}};
+refresh();
+</script></body></html>

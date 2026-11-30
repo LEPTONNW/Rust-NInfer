@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RABI · NInfer Chat</title>
+<style>
+:root{color-scheme:dark;font:15px/1.6 system-ui,sans-serif;background:#11151d;color:#e7ebf2}*{box-sizing:border-box}body{margin:0}button,input,textarea,select{font:inherit}button{cursor:pointer;border:1px solid #394357;border-radius:9px;background:#222b3b;color:inherit;padding:8px 14px}button:disabled{opacity:.5;cursor:default}button:hover:enabled{background:#33415a}input,textarea,select{background:#181f2c;color:inherit;border:1px solid #3b475d;border-radius:8px;padding:8px}input[type=number]{width:110px}header{border-bottom:1px solid #2b3446;padding:14px 24px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}header b{font-size:19px}#info{color:#afbdd5;font-size:13px}.layout{display:grid;grid-template-columns:220px minmax(0,1fr);height:calc(100dvh - 73px)}aside{background:#151b26;padding:16px;overflow:auto;border-right:1px solid #2b3446}aside button{display:block;width:100%;text-align:left;margin-bottom:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.active{border-color:#8cafff;background:#2c3b57}main{min-width:0;display:flex;flex-direction:column;height:100%;max-width:1100px;width:100%;margin:auto}#messages{flex:1;overflow:auto;padding:25px 30px}.message{margin:0 0 24px}.message .role{font-size:12px;font-weight:700;color:#a9bfff;margin-bottom:5px}.message.user{padding:14px 18px;background:#202a3b;border-radius:12px}.content,pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:0}details{color:#a6b0c3;font-size:13px;margin:8px 0}details pre{max-height:280px;overflow:auto}#welcome{color:#9cabc2;text-align:center;margin:10vh 0}.composer{padding:16px 24px;border-top:1px solid #2b3446}.controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:13px;margin-bottom:10px}.entry{display:flex;gap:10px;align-items:flex-end}#prompt{width:100%;resize:vertical;min-height:74px;max-height:240px}#send{background:#385d9b}#status{font-size:12px;color:#a6b5ce;min-height:24px;padding-top:8px}.error{color:#ff9c9c!important}#system{width:100%;min-height:70px}#settings{margin:8px 0 12px}#settings input{max-width:100%}@media(max-width:720px){.layout{grid-template-columns:1fr;height:calc(100dvh - 105px)}aside{display:none}header{padding:12px;gap:10px}#messages{padding:18px}.composer{padding:12px}}
+.entry>button{flex-shrink:0;white-space:nowrap}
+main,#messages{min-height:0}
+#attachments {display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.attachment {display:inline-flex;align-items:center;gap:6px;max-width:260px}
+.attachment span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.attachment img {width:48px;height:48px;object-fit:cover;border-radius:6px}
+.message img {max-width:min(280px,100%);max-height:220px;object-fit:contain;margin:6px 8px 0 0;border-radius:8px}
+#files {max-width:100%}
+.role .speed {margin-inline-start:10px;font-variant-numeric:tabular-nums;color:#8ee3d1}
+</style></head><body>
+<header><b>RABI · NInfer Chat</b><span id="info">연결 확인 중…</span><button id="newTop">새 대화</button><button id="retry">연결 확인</button><a href="/parallel" style="color:#a9c9ff">동시 추론 테스트</a></header>
+<div class="layout">
+<aside><button id="new">＋ 새 대화</button><div id="chats"></div></aside>
+<main>
+  <div id="messages"></div>
+  <div class="composer">
+    <div class="controls">
+      <label>Thinking <select id="thinking"><option value="off">off</option><option value="low">low</option><option value="medium">medium</option><option value="high">high</option><option value="max">max</option></select></label>
+      <label>최대 출력 <input type="number" id="maxTokens" placeholder="자동" min="1" max="131072"></label>
+      <label>온도 <input type="number" id="temperature" value="0.7" min="0" max="2" step="0.1"></label>
+      <label id="imageControl" hidden>사진 첨부 <input id="files" type="file" multiple accept="image/png,image/jpeg,image/webp"></label>
+    </div>
+    <details id="settings"><summary>대화 설정</summary>
+      <label>시스템 지침<textarea id="system" placeholder="선택 사항"></textarea></label>
+      <label>API 키 <input id="key" type="password" autocomplete="off" placeholder="서버에 설정한 경우만 입력"></label>
+    </details>
+    <div id="attachments"></div>
+    <div class="entry"><textarea id="prompt" placeholder="메시지 입력 · Enter 전송, Shift+Enter 줄바꿈" aria-label="메시지"></textarea><button id="send" disabled>전송</button><button id="stop" hidden>중지</button></div>
+    <div id="status" role="status"></div>
+  </div>
+</main></div>
+<script src="/assets/sse.js"></script><script src="/assets/chat.js"></script></body></html>
